@@ -160,6 +160,27 @@ They are not part of the consumer six above.
 - **The tools are pinned** the same way as in `lint.yml`: release URL and sha256, or action SHA.
 - There is no dependency audit, because the repo has no npm dependencies.
 
+## Lua addon projects
+
+World of Warcraft addons have no npm build, so they don't follow the six commands. `gua` is the
+first. Its own `ci.yml` jobs are its required contexts, listed with `--checks` in `repos.txt`, and
+it releases through a `release` environment (`--environment release`) instead of `production`.
+
+| Context | What it checks |
+| --- | --- |
+| `lint-and-test` | luacheck, busted with the 90% coverage gate on pure logic, a forbidden-API scan, the TOC file against the repo, and zizmor, actionlint and gitleaks as in `lint.yml`. |
+| `package` | The BigWigs packager builds the zip without uploading, and the zip holds only what the TOC lists plus docs. |
+| `types` | LuaLS type-checks WoW API calls against Ketho's annotations (Retail API). |
+| `e2e` | Not required yet. The addon runs headless in [wowless](https://github.com/wowless/wowless), a headless WoW client, with the game's own UI code: loading, events, slash commands and saved variables across a reload. It plays the part Playwright plays in the six. |
+
+- **No `mutate`, `size` or `audit`:** there are no npm dependencies, and the `package` check
+  limits what ships.
+- **wowless is pinned by commit and bumped by hand,** since a bump can change which of the game's
+  own UI errors it reports. The build is cached: about 9 minutes cold, about 30 seconds cached.
+- **`e2e` becomes required** once it has stayed green for a while: drop its
+  `continue-on-error`, then `apply-repo-settings.sh apply estebancas/gua --environment release
+  --checks "lint-and-test,package,types,e2e"`, and add `e2e` to its line in `repos.txt`.
+
 ## Deferred
 
 Contract targets for Python and Electron (make vs just, check shape) are decided when the first
